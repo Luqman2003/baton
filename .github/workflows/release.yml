@@ -1,35 +1,96 @@
 name: Release
 
-# Push a version tag to release: git tag v0.2.0 && git push origin v0.2.0
+# Releases when a pull request labelled Major, Minor or Patch is merged.
+# Other pushes to main don't release. To release by hand, push a version tag:
+#   git tag v0.2.1 && git push origin v0.2.1
 on:
   push:
+    branches: [main]
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
 
 permissions:
   contents: write
+  pull-requests: read
+
+concurrency: release
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.pick.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Pick the version
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Looked up from the commit, so it also works for pull requests from
+          # forks. GitHub can take a moment to link the two.
+          labels() {
+            gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+              --jq '.[] | select(.merged_at) | .labels[].name' | tr '[:upper:]' '[:lower:]'
+          }
+          LABELS=$(labels)
+          if [ -z "$LABELS" ]; then sleep 10; LABELS=$(labels); fi
+
+          if grep -qx major <<< "$LABELS"; then BUMP=major
+          elif grep -qx minor <<< "$LABELS"; then BUMP=minor
+          elif grep -qx patch <<< "$LABELS"; then BUMP=patch
+          else echo "No release label, so nothing to release."; exit 0
+          fi
+
+          # A re-run must finish the same release, not start another.
+          TAG=$(git tag --points-at HEAD -l 'v*' | head -n1)
+          if [ -z "$TAG" ]; then
+            LATEST=$(git tag -l 'v*' --sort=-v:refname | head -n1)
+            IFS=. read -r MAJOR MINOR PATCH <<< "${LATEST#v}"
+            case $BUMP in
+              major) TAG="v$((MAJOR + 1)).0.0" ;;
+              minor) TAG="v$MAJOR.$((MINOR + 1)).0" ;;
+              patch) TAG="v$MAJOR.$MINOR.$((PATCH + 1))" ;;
+            esac
+          fi
+          echo "Releasing $TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
   release:
+    needs: version
+    if: needs.version.outputs.tag != ''
     runs-on: macos-latest
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Check that it builds
-        run: ./build-app.sh "$RUNNER_TEMP/app" "${GITHUB_REF_NAME#v}"
+        run: ./build-app.sh "$RUNNER_TEMP/app" "${TAG#v}"
 
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
+        run: |
+          gh release view "$TAG" > /dev/null 2>&1 ||
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --generate-notes
 
       - name: Update Homebrew formula
         env:
           GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         run: |
           set -euo pipefail
-          VERSION="${GITHUB_REF_NAME#v}"
-          curl -fsSL --retry 5 -o source.tar.gz \
-            "https://github.com/$GITHUB_REPOSITORY/archive/refs/tags/$GITHUB_REF_NAME.tar.gz"
+          VERSION="${TAG#v}"
+          curl -fsSL --retry 5 --retry-all-errors -o source.tar.gz \
+            "https://github.com/$GITHUB_REPOSITORY/archive/refs/tags/$TAG.tar.gz"
           SHA256=$(shasum -a 256 source.tar.gz | cut -d' ' -f1)
           sed -e "s/@VERSION@/$VERSION/" -e "s/@SHA256@/$SHA256/" packaging/baton.rb > baton.rb
 
