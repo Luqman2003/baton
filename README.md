@@ -20,8 +20,25 @@ never need to talk to each other. Nothing is sent over the network.
 
 ## Setup
 
-You need macOS 13 or later and Apple's command line tools
-(`xcode-select --install`). On **both** Macs:
+You need macOS 13 or later. On **both** Macs, install it with [Homebrew](https://brew.sh):
+
+```bash
+brew install luqman2003/baton/baton
+brew services start baton
+```
+
+1. Allow Bluetooth when asked.
+2. On the Mac that has the device, click the menu bar icon and pick it under
+   **Add Device**. Then open its submenu and choose **Copy Address**.
+3. On the other Mac, choose **Add Device > Enter Address** and paste it.
+
+It starts at login. To update, run `brew upgrade baton`; macOS may ask for Bluetooth
+access again. To uninstall, run `brew services stop baton && brew uninstall baton`.
+
+<details>
+<summary>Install without Homebrew</summary>
+
+You need Apple's command line tools (`xcode-select --install`).
 
 ```bash
 git clone https://github.com/Luqman2003/baton.git
@@ -29,14 +46,10 @@ cd baton
 ./install.sh
 ```
 
-1. Allow Bluetooth when asked.
-2. On the Mac that has the device, click the menu bar icon and pick it under
-   **Add Device**. Then open its submenu and choose **Copy Address**.
-3. On the other Mac, choose **Add Device > Enter Address** and paste it.
-4. Turn on **Open at Login** on both.
+Turn on **Open at Login** in the menu. To update, run `git pull && ./install.sh`. To
+uninstall, turn off **Open at Login**, quit Baton and delete it from `~/Applications`.
 
-To update, run `git pull && ./install.sh`. To uninstall, turn off **Open at
-Login**, quit Baton and delete it from `~/Applications`.
+</details>
 
 ## What you can change
 
@@ -46,7 +59,7 @@ In the menu, separately on each Mac:
 - **Release When This Mac Sleeps**
 - **Take When This Mac Wakes**
 - **Keep Trying While Awake** (the 20-second check)
-- **Open at Login**
+- **Open at Login** (with Homebrew, use `brew services` instead)
 
 ## What you can't
 

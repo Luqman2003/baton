@@ -18,6 +18,10 @@ final class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let logURL = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Logs/Baton.log")
 
+    /// Where this version really is: Homebrew starts it through a link that moves
+    /// to the new version on an upgrade.
+    private let installedPath = Bundle.main.executableURL?.resolvingSymlinksInPath().path ?? ""
+
     private var job: Process?
     private var clickedJob = ""
     private var lastFailure = ""
@@ -68,6 +72,7 @@ final class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// Runs every 20 seconds: try hard for everything, or quietly for one device.
     private func check() {
+        quitIfReplaced()
         guard job == nil, queue.isEmpty, !goingToSleep, displayAwake else { return }
         if tryingHard {
             queue = addresses.filter(isMissing)
@@ -82,6 +87,15 @@ final class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             queue = [free[nextCheck % free.count]]
         }
         takeNext()
+    }
+
+    /// Homebrew deletes the running version when it upgrades, which would break
+    /// starting child copies. Exit with an error so launchd starts the new one.
+    private func quitIfReplaced() {
+        guard !FileManager.default.fileExists(atPath: installedPath) else { return }
+        log("this version was removed, exiting so the new one can start")
+        stop()
+        exit(EXIT_FAILURE)
     }
 
     private func takeNext() {
@@ -295,7 +309,10 @@ final class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add(menu, "Release When This Mac Sleeps", #selector(toggle), "releaseOnSleep", on: policy.releaseOnSleep)
         add(menu, "Take When This Mac Wakes", #selector(toggle), "takeOnWake", on: policy.takeOnWake)
         add(menu, "Keep Trying While Awake", #selector(toggle), "keepTrying", on: policy.keepTrying)
-        add(menu, "Open at Login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
+        // Homebrew copies are started by brew services instead.
+        if !installedPath.contains("/Cellar/") {
+            add(menu, "Open at Login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
+        }
         menu.addItem(.separator())
         add(menu, "Show Log", #selector(showLog))
         add(menu, "Quit Baton", #selector(quit))
