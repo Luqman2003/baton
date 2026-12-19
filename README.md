@@ -1,7 +1,6 @@
 # Baton
 
-A Mac menu bar app that passes your Magic Keyboard, Trackpad or Mouse between
-Macs. No cable, no re-pairing by hand.
+A Mac menu bar app that passes your Magic Keyboard, Trackpad or Mouse between Macs without any need for a cable or reconnecting by hand.
 
 ## Why
 
