@@ -1,7 +1,6 @@
 # Baton
 
-A Mac menu bar app that passes your Magic Keyboard between Macs. No cable, no
-re-pairing by hand.
+A Mac menu bar app that passes your Magic Keyboard between Macs without any need for a cable or reconnecting by hand.
 
 ## Why
 
