@@ -12,8 +12,8 @@ laptop, wake the other, and start typing.
 
 - When a Mac sleeps, Baton unpairs your devices so they're free.
 - When a Mac wakes, even at the lock screen, Baton pairs with them.
-- If a device is still on the other Mac, Baton checks for it every 20 seconds, and
-  stops 10 minutes after the wake. After that, choose **Take** in the menu.
+- While a Mac is awake without a device, Baton checks for it every 20 seconds, so it
+  takes over when the other Mac sleeps.
 
 A device connected to an awake Mac doesn't answer the other one, so the Macs
 never need to talk to each other. Nothing is sent over the network.
@@ -45,7 +45,7 @@ In the menu, separately on each Mac:
 - Which devices Baton manages
 - **Release When This Mac Sleeps**
 - **Take When This Mac Wakes**
-- **Keep Trying for 10 Minutes** (the 20-second check)
+- **Keep Trying While Awake** (the 20-second check)
 - **Open at Login**
 
 ## What you can't
@@ -56,7 +56,7 @@ In the menu, separately on each Mac:
   **Release** first.
 - **Long gaps:** if a device was released a while ago, you may need to turn it off
   and on.
-- The 20 seconds, 10 minutes and other timings are fixed.
+- The 20-second check and other timings are fixed.
 
 ## Supported devices
 

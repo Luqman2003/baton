@@ -263,13 +263,11 @@ final class BatonTests: XCTestCase {
     func testQuietChecks() {
         let on = Policy(releaseOnSleep: true, takeOnWake: true, keepTrying: true)
         let off = Policy(releaseOnSleep: true, takeOnWake: true, keepTrying: false)
-        XCTAssertTrue(on.shouldCheck(paired: false, displayAwake: true, releasedByHand: false, sinceWake: 60))
-        XCTAssertFalse(on.shouldCheck(paired: true, displayAwake: true, releasedByHand: false, sinceWake: 60))
-        XCTAssertFalse(on.shouldCheck(paired: false, displayAwake: false, releasedByHand: false, sinceWake: 60))
-        XCTAssertFalse(on.shouldCheck(paired: false, displayAwake: true, releasedByHand: true, sinceWake: 60))
-        XCTAssertTrue(on.shouldCheck(paired: false, displayAwake: true, releasedByHand: false, sinceWake: 599))
-        XCTAssertFalse(on.shouldCheck(paired: false, displayAwake: true, releasedByHand: false, sinceWake: 600))
-        XCTAssertFalse(off.shouldCheck(paired: false, displayAwake: true, releasedByHand: false, sinceWake: 60))
+        XCTAssertTrue(on.shouldCheck(paired: false, displayAwake: true, releasedByHand: false))
+        XCTAssertFalse(on.shouldCheck(paired: true, displayAwake: true, releasedByHand: false))
+        XCTAssertFalse(on.shouldCheck(paired: false, displayAwake: false, releasedByHand: false))
+        XCTAssertFalse(on.shouldCheck(paired: false, displayAwake: true, releasedByHand: true))
+        XCTAssertFalse(off.shouldCheck(paired: false, displayAwake: true, releasedByHand: false))
     }
 
     func testSingleCheckIsShort() {

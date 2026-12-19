@@ -23,7 +23,6 @@ final class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var lastFailure = ""
     private var queue: [String] = []
     private var tryHardUntil = Date.distantPast
-    private var lastWake = Date()
     private var nextCheck = 0
     private var releasedByHand: Set<String> = []
     private var goingToSleep = false
@@ -76,8 +75,7 @@ final class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let free = addresses.filter {
                 policy.shouldCheck(
                     paired: BluetoothPeripheral(address: $0).isPaired, displayAwake: true,
-                    releasedByHand: releasedByHand.contains($0),
-                    sinceWake: Date().timeIntervalSince(lastWake))
+                    releasedByHand: releasedByHand.contains($0))
             }
             guard !free.isEmpty else { return }
             nextCheck += 1
@@ -211,7 +209,6 @@ final class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func wake(_ reason: String) {
         goingToSleep = false
         releasedByHand = []
-        lastWake = Date()
         // Give the display and lock screen a moment to settle.
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [self] in
             let session = CGSessionCopyCurrentDictionary() as? [String: Any]
@@ -297,7 +294,7 @@ final class MenuApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         add(menu, "Release When This Mac Sleeps", #selector(toggle), "releaseOnSleep", on: policy.releaseOnSleep)
         add(menu, "Take When This Mac Wakes", #selector(toggle), "takeOnWake", on: policy.takeOnWake)
-        add(menu, "Keep Trying for 10 Minutes", #selector(toggle), "keepTrying", on: policy.keepTrying)
+        add(menu, "Keep Trying While Awake", #selector(toggle), "keepTrying", on: policy.keepTrying)
         add(menu, "Open at Login", #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
         menu.addItem(.separator())
         add(menu, "Show Log", #selector(showLog))
