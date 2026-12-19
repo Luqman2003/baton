@@ -6,6 +6,9 @@ public struct Policy: Equatable {
     public var takeOnWake: Bool
     public var keepTrying: Bool
 
+    /// How long after a wake the quiet checks go on.
+    public static let checkLimit: TimeInterval = 600
+
     public init(releaseOnSleep: Bool, takeOnWake: Bool, keepTrying: Bool) {
         self.releaseOnSleep = releaseOnSleep
         self.takeOnWake = takeOnWake
@@ -17,9 +20,12 @@ public struct Policy: Equatable {
     /// Whether an awake Mac should quietly check if a device has come free, such
     /// as when the other Mac has just gone to sleep. Not if it's paired here
     /// (it's only idle and will reconnect), and not if it was released here by
-    /// hand, or this Mac would take back what was just given away.
-    public func shouldCheck(paired: Bool, displayAwake: Bool, releasedByHand: Bool) -> Bool {
-        keepTrying && !paired && displayAwake && !releasedByHand
+    /// hand, or this Mac would take back what was just given away. Stops a while
+    /// after waking: by then the other Mac is most likely awake and using it.
+    public func shouldCheck(
+        paired: Bool, displayAwake: Bool, releasedByHand: Bool, sinceWake: TimeInterval
+    ) -> Bool {
+        keepTrying && !paired && displayAwake && !releasedByHand && sinceWake < Self.checkLimit
     }
 
     /// How long to try hard for after a wake, or nil not to. A locked Mac with no

@@ -1,7 +1,7 @@
 # Baton
 
-A Mac menu bar app that passes your Magic Keyboard between Macs. No cable, no
-re-pairing by hand.
+A Mac menu bar app that passes your Magic Keyboard, Trackpad or Mouse between
+Macs. No cable, no re-pairing by hand.
 
 ## Why
 
@@ -11,11 +11,12 @@ laptop, wake the other, and start typing.
 
 ## How it works
 
-- When a Mac sleeps, Baton unpairs the keyboard so it's free.
-- When a Mac wakes, even at the lock screen, Baton pairs with it.
-- While a Mac is awake without the keyboard, Baton checks for it every 20 seconds.
+- When a Mac sleeps, Baton unpairs your devices so they're free.
+- When a Mac wakes, even at the lock screen, Baton pairs with them.
+- If a device is still on the other Mac, Baton checks for it every 20 seconds, and
+  stops 10 minutes after the wake. After that, choose **Take** in the menu.
 
-A keyboard connected to an awake Mac doesn't answer the other one, so the Macs
+A device connected to an awake Mac doesn't answer the other one, so the Macs
 never need to talk to each other. Nothing is sent over the network.
 
 ## Setup
@@ -30,7 +31,7 @@ cd baton
 ```
 
 1. Allow Bluetooth when asked.
-2. On the Mac that has the keyboard, click the menu bar icon and pick it under
+2. On the Mac that has the device, click the menu bar icon and pick it under
    **Add Device**. Then open its submenu and choose **Copy Address**.
 3. On the other Mac, choose **Add Device > Enter Address** and paste it.
 4. Turn on **Open at Login** on both.
@@ -45,7 +46,7 @@ In the menu, separately on each Mac:
 - Which devices Baton manages
 - **Release When This Mac Sleeps**
 - **Take When This Mac Wakes**
-- **Keep Trying While Awake**
+- **Keep Trying for 10 Minutes** (the 20-second check)
 - **Open at Login**
 
 ## What you can't
@@ -56,13 +57,17 @@ In the menu, separately on each Mac:
   **Release** first.
 - **Long gaps:** if a device was released a while ago, you may need to turn it off
   and on.
-- The 20-second check and other timings are fixed.
+- The 20 seconds, 10 minutes and other timings are fixed.
 
 ## Supported devices
 
-Tested with a Magic Keyboard with Touch ID (USB-C). Magic Trackpads and Magic Mice
-should work the same way but haven't been tested. If you try one, please open an
-issue and say how it went.
+Baton is made for Magic Keyboards, Magic Trackpads and Magic Mice, and can manage
+several at once. So far it's only been tested with a Magic Keyboard with Touch ID
+(USB-C). If you try another, please open an issue and say how it went.
+
+Other Bluetooth keyboards, trackpads and mice may work but aren't supported. Many
+need a pairing button or a typed code, or use Bluetooth Low Energy, which Baton
+can't handle.
 
 Baton unpairs devices with a private macOS call, so a macOS update could break it.
 Plugging in the cable always pairs a device again.
