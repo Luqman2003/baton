@@ -12,26 +12,20 @@ permissions:
   contents: write
   pull-requests: read
 
-concurrency: release
-
 jobs:
-  version:
+  check:
     runs-on: ubuntu-latest
     outputs:
-      tag: ${{ steps.pick.outputs.tag }}
+      bump: ${{ steps.bump.outputs.bump }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Pick the version
-        id: pick
+      - name: Look for a release label
+        id: bump
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           if [ "$GITHUB_REF_TYPE" = tag ]; then
-            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+            echo "bump=tag" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -44,34 +38,49 @@ jobs:
           LABELS=$(labels)
           if [ -z "$LABELS" ]; then sleep 10; LABELS=$(labels); fi
 
-          if grep -qx major <<< "$LABELS"; then BUMP=major
-          elif grep -qx minor <<< "$LABELS"; then BUMP=minor
-          elif grep -qx patch <<< "$LABELS"; then BUMP=patch
-          else echo "No release label, so nothing to release."; exit 0
-          fi
+          for BUMP in major minor patch; do
+            if grep -qx "$BUMP" <<< "$LABELS"; then
+              echo "bump=$BUMP" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "No release label, so nothing to release."
 
-          # A re-run must finish the same release, not start another.
-          TAG=$(git tag --points-at HEAD -l 'v*' | head -n1)
+  release:
+    needs: check
+    if: needs.check.outputs.bump != ''
+    runs-on: macos-latest
+    # One at a time, so two merges close together don't pick the same version.
+    # Only on this job: waiting runs can be cancelled by newer ones, and pushes
+    # that don't release must not do that.
+    concurrency: release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Pick the version
+        env:
+          BUMP: ${{ needs.check.outputs.bump }}
+        run: |
+          set -euo pipefail
+          if [ "$BUMP" = tag ]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            # A re-run must finish the same release, not start another.
+            TAG=$(git tag --points-at HEAD -l 'v*' --sort=-v:refname | head -n1)
+          fi
           if [ -z "$TAG" ]; then
             LATEST=$(git tag -l 'v*' --sort=-v:refname | head -n1)
             IFS=. read -r MAJOR MINOR PATCH <<< "${LATEST#v}"
-            case $BUMP in
+            case "$BUMP" in
               major) TAG="v$((MAJOR + 1)).0.0" ;;
               minor) TAG="v$MAJOR.$((MINOR + 1)).0" ;;
               patch) TAG="v$MAJOR.$MINOR.$((PATCH + 1))" ;;
             esac
           fi
           echo "Releasing $TAG"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-
-  release:
-    needs: version
-    if: needs.version.outputs.tag != ''
-    runs-on: macos-latest
-    env:
-      TAG: ${{ needs.version.outputs.tag }}
-    steps:
-      - uses: actions/checkout@v4
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
 
       - name: Check that it builds
         run: ./build-app.sh "$RUNNER_TEMP/app" "${TAG#v}"
